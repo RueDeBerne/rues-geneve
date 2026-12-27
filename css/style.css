@@ -230,8 +230,26 @@ tr.nouvelle td { background: #e2f3e6; font-weight: 650; }
 .serre #retour { margin-top: .15rem; }
 .serre #indice { min-height: 0; }
 .serre .leaflet-control-attribution { font-size: .6rem; }
+
+/* Modes où l'on écrit : le message se pose sur la carte au lieu de lui prendre de la hauteur. */
+.serre { position: relative; }
+.serre header button { min-height: 36px; }
+.serre #reponse:is([data-mode="deviner"], [data-mode="quick"]) { padding-block: .25rem; }
+.serre :is([data-mode="deviner"], [data-mode="quick"]) #champ { min-height: 40px; }
+.serre :is([data-mode="deviner"], [data-mode="quick"]) #retour {
+  position: absolute; left: .5rem; z-index: 1100; max-width: calc(100% - 5rem); min-height: 0; margin: .7rem 0 0; padding: .15rem .6rem;
+  background: #fff; border-radius: 6px; box-shadow: 0 1px 5px rgb(20 30 40 / .4); pointer-events: none;
+}
+.serre #retour:empty { display: none; }
+.serre #indice { margin: 0; }
+.serre #reponse:is([data-mode="deviner"], [data-mode="quick"]) #retour:has(+ #indice:not(:empty)) { margin-top: 2.1rem; }
+.serre .leaflet-control-attribution { max-width: 100vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 520px) {
   .serre #compteurs:not([hidden]) { margin-left: 0; }
   .serre h1:has(+ #compteurs:not([hidden])) { display: none; }
   .serre .ligne button { min-height: 36px; }
+  /* Fenêtre étroite : les boutons se posent en bas de la carte. Plus large, ils tiennent à côté du champ. */
+  .serre :is([data-mode="deviner"], [data-mode="quick"]) .ligne button { position: absolute; bottom: 1.6rem; z-index: 1100; min-height: 38px; padding: 0 .9rem; box-shadow: 0 1px 5px rgb(20 30 40 / .4); }
+  .serre :is(#valider, #demander-indice) { left: .5rem; }
+  .serre #reveler { right: .5rem; }
 }

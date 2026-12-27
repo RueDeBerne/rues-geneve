@@ -768,8 +768,17 @@ function demarrer() {
 
   // Clavier du téléphone ouvert : il reste peu de hauteur, la présentation se resserre (voir style.css).
   const vue = window.visualViewport;
-  const resserrer = () => document.body.classList.toggle('serre', (vue?.height ?? innerHeight) < 480);
+  const resserrer = () => {
+    const hauteur = vue?.height ?? innerHeight;
+    // Sur un grand téléphone, il reste plus de 480 pixels au-dessus du clavier.
+    const clavier = document.activeElement === $('saisie') && matchMedia('(pointer: coarse)').matches;
+    document.body.classList.toggle('serre', hauteur < (clavier ? 620 : 480));
+  };
   resserrer();
+  // Toucher un bouton pendant qu'on écrit ne doit pas refermer le clavier.
+  $('reponse').addEventListener('mousedown', e => {
+    if (e.target.closest('button') && document.activeElement === $('saisie')) e.preventDefault();
+  });
   // Sur iPhone, le clavier recouvre la page : on réduit le jeu à la partie encore visible.
   vue?.addEventListener('resize', () => {
     document.body.style.height = `${vue.height}px`;

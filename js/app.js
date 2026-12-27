@@ -19,6 +19,7 @@ const MODES = {
       'Un nom de rue s’affiche : cliquez sur cette rue, n’importe où sur sa longueur.',
       '1er clic : 1 point. 2e : 0,5. 3e : 0,25. Ensuite, la rue ne rapporte plus rien.',
       'Un clic loin de toute rue, ou sur une rue déjà colorée, ne compte pas.',
+      'Les rues rebaptisées depuis 2021 sont demandées avec leur ancien nom.',
     ],
   },
   choisir: {
@@ -150,13 +151,13 @@ function afficherIndice() {
   element.append(avant, fort, apres);
 }
 
-// « Rue de l'Université, aujourd’hui Rue Kitty-Ponse », ou simplement le nom si la rue n'a pas changé.
-const nomEtActuel = (nom, rue) => (nom === rue.nom ? nom : `${nom}, aujourd’hui ${rue.nom}`);
+// Modes où les rues rebaptisées récemment portent leur ancien nom.
+const avecAnciensNoms = m => m === 'choisir' || m === 'pointer';
 
-// Dans le bilan du mode « Choisir le nom », on rappelle l'ancien nom vu pendant la partie.
+// Dans le bilan de ces modes, on rappelle l'ancien nom vu pendant la partie.
 function nomDuBilan(rue) {
   const propose = nomPropose(rue);
-  return mode === 'choisir' && propose !== rue.nom ? `${rue.nom} (ancien nom : ${propose})` : rue.nom;
+  return avecAnciensNoms(mode) && propose !== rue.nom ? `${rue.nom} (ancien nom : ${propose})` : rue.nom;
 }
 
 // --- Choix de la zone ---
@@ -511,7 +512,7 @@ function montrerRueEnCours() {
     $('valider').hidden = true;
   } else {
     // Surtout ne pas déplacer la carte : cela trahirait la réponse.
-    $('cible-nom').textContent = partie.rue.nom;
+    $('cible-nom').textContent = nomALocaliser(partie.rue, zone.rues);
     $('valider').hidden = true;
   }
   afficherCompteurs();
@@ -522,7 +523,8 @@ function reveler() {
   if (reprisA === null || revelee) return;
   if (auTemps(mode)) { passerRue(); return; }
   const { rue } = partie.reveler();
-  montrerReponse(rue, mode === 'deviner' ? `C’était : ${rue.nom}. 0 point.` : 'La rue est en rouge sur la carte. 0 point.');
+  const renommee = nomPropose(rue) === rue.nom ? '' : ` Elle s’appelle aujourd’hui ${rue.nom}.`;
+  montrerReponse(rue, mode === 'deviner' ? `C’était : ${rue.nom}. 0 point.` : `La rue est en rouge sur la carte. 0 point.${renommee}`);
 }
 
 // Rue non trouvée : elle s'affiche en rouge, et le joueur clique sur « Continuer » quand il est prêt.
@@ -560,7 +562,7 @@ function continuer() {
 function rueTrouvee({ rue, etat, points, ancienNom }) {
   carte.colorer(rue, etat);
   // Réponse donnée avec l'ancien nom : on rappelle le nom actuel.
-  const nom = nomEtActuel(mode === 'choisir' ? nomPropose(rue) : ancienNom ?? rue.nom, rue);
+  const nom = nomEtActuel(avecAnciensNoms(mode) ? nomPropose(rue) : ancienNom ?? rue.nom, rue);
   afficherRetour(`${etat === 'manquee' ? '' : 'Oui, '}${nom}${auTemps(mode) ? '' : ` : ${pluriel(points, 'point')}`}.`, etat);
   if (partie.terminee) terminer(); else { montrerRueEnCours(); enregistrer(); }
 }

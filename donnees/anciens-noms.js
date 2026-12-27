@@ -4,7 +4,7 @@
 // archive officielle des adresses du SITG, et répertoire cantonal des noms géographiques
 // (noms-geographiques.app.ge.ch, lu dans les copies publiques de web.archive.org). Vérifiée le 26.12.2026.
 
-// Rues rebaptisées depuis 2021. Dans le mode « Choisir le nom », leur premier ancien nom remplace le nom actuel.
+// Rues rebaptisées depuis 2021. Dans « Choisir le nom » et « Localiser la rue », leur premier ancien nom remplace le nom actuel.
 const ANCIENS_NOMS_RECENTS = {
   // Ville de Genève, 2021
   "Place Lise-Girardin": ["Place des Vingt-Deux-Cantons", "Place des 22-Cantons"],

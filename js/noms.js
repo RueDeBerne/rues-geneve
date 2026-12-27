@@ -44,9 +44,19 @@ function suiteReconnue(suite, rue) {
   return (ANCIENS_NOMS[rue.nom] ?? []).find(ancien => memeNom(`x ${suite}`, `x ${ancien.replace(DEBUT_ANCIEN_NOM, '')}`)) ?? null;
 }
 
-// Nom affiché dans le mode « Choisir le nom » : l'ancien nom si la rue a été rebaptisée récemment.
+// Nom affiché dans « Choisir le nom » et « Localiser la rue » : l'ancien nom si la rue a été rebaptisée récemment.
 function nomPropose({ nom }) {
   return ANCIENS_NOMS_RECENTS[nom]?.[0] ?? nom;
+}
+
+// « Rue de l'Université, aujourd’hui Rue Kitty-Ponse », ou simplement le nom si la rue n'a pas changé.
+const nomEtActuel = (nom, rue) => (nom === rue.nom ? nom : `${nom}, aujourd’hui ${rue.nom}`);
+
+// Nom de la rue à localiser. Si deux rues de la zone avaient le même ancien nom (« Chemin Galiffe »),
+// on ajoute le nom actuel : sinon le joueur ne saurait pas laquelle toucher.
+function nomALocaliser(rue, rues) {
+  const nom = nomPropose(rue);
+  return rues.some(r => r.nom !== rue.nom && memeNom(nomPropose(r), nom)) ? nomEtActuel(nom, rue) : nom;
 }
 
 // Les premières lettres d'un nom. Tirets et apostrophes suivent sans compter comme des lettres.

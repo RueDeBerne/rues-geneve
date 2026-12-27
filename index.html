@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Protection : le navigateur refuse tout programme, style ou envoi de données qui ne vient pas du jeu.
+     Seule exception : les images du plan du SITG, pour les zooms très proches. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://raster.sitg.ge.ch; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Les rues de Genève</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1 id="zone">Les rues de Genève</h1>
+  <dl id="compteurs" hidden>
+    <div><dt id="titre-score">Score</dt><dd id="score"></dd></div>
+    <div><dt>Temps</dt><dd id="temps"></dd><span id="ajustement" role="status"></span></div>
+    <div><dt>Restantes</dt><dd id="restantes"></dd></div>
+  </dl>
+  <button type="button" id="recommencer" class="discret" title="Recommencer" hidden><span aria-hidden="true">↻</span><span class="texte">Recommencer</span></button>
+  <button type="button" id="abandonner" class="discret" title="Abandonner la partie" hidden><span aria-hidden="true">⚑</span><span class="texte">Abandonner</span></button>
+  <button type="button" id="pause" class="discret" title="Pause" hidden><span aria-hidden="true">❚❚</span><span class="texte">Pause</span></button>
+</header>
+
+<form id="reponse" autocomplete="off" hidden>
+  <label for="saisie">Quel est le nom de la rue en bleu ?</label>
+  <div class="ligne">
+    <p id="cible">Cliquez sur : <strong id="cible-nom"></strong></p>
+    <div id="choix"></div>
+    <div id="champ"><span id="prefixe"></span><input id="saisie" type="text" placeholder="Type de voie et nom" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="prefixe"></div>
+    <button type="submit" id="valider">Valider</button>
+    <button type="button" id="demander-indice" class="discret">Indice <small>+3 s</small></button>
+    <button type="button" id="reveler" class="discret"><span id="texte-reveler">Révéler</span><small id="cout-reveler"> +12 s</small></button>
+  </div>
+  <p id="retour" role="status"></p>
+  <p id="indice" aria-live="polite"></p>
+</form>
+
+<div id="plateau">
+  <main id="carte" aria-label="Carte muette des rues"></main>
+  <section id="bilan" aria-labelledby="bilan-titre" hidden>
+    <h2 id="bilan-titre" tabindex="-1"></h2>
+    <p id="bilan-score"></p>
+    <p id="bilan-place"></p>
+    <div class="boutons">
+      <button type="button" id="rejouer">Rejouer</button>
+      <button type="button" id="changer-mode" class="discret">Changer de mode</button>
+      <button type="button" id="voir-classement" class="discret">Classement</button>
+    </div>
+    <p>Touchez une rue, sur la carte ou dans la liste, pour voir où elle est et comment elle s’appelle.</p>
+    <div id="bilan-listes"></div>
+  </section>
+</div>
+<p id="message" role="alert" hidden></p>
+
+<dialog id="ecran" aria-labelledby="ecran-titre">
+  <h2 id="ecran-titre" tabindex="-1"></h2>
+  <div id="ecran-texte"></div>
+  <div id="ecran-boutons"></div>
+</dialog>
+<input type="file" id="fichier" accept=".json,application/json" hidden>
+
+<script src="leaflet/leaflet.js"></script>
+<script src="donnees/zones.js"></script>
+<script src="donnees/anciens-noms.js"></script>
+<script src="donnees/plan.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/noms.js"></script>
+<script src="js/pointage.js"></script>
+<script src="js/partie.js"></script>
+<script src="js/sauvegarde.js"></script>
+<script src="js/classement.js"></script>
+<script src="js/carte.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

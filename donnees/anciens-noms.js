@@ -164,6 +164,8 @@ const ANCIENS_NOMS = {
   "Rue Léon-Nicole": ["Rue de Bâle"],
   "Rue Claudine-Levet": ["Rue De-Grenus"],
   "Rue Louise-De-Frotté": ["Boulevard de la Cluse"],
+  "Rue Lina-Stern": ["Rue François-Dussaud"], // plan SITG de 2018
+  "Rue Berthe-Vadier": ["Chemin Frank-Thomas"], // plan SITG de 2018
   "Rue Marie-Thérèse-Maurette": ["Route de Chêne"],
   // Autres communes
   "Route Martin-Bodmer": ["Route du Guignard"], // Cologny

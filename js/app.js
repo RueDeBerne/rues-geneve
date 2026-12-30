@@ -164,6 +164,7 @@ function nomDuBilan(rue) {
 
 const GROUPES = [
   ['Casernes', 'Alentours des casernes'],
+  ['Grands axes', 'Grands axes'],
   ['Genève', 'Ville de Genève, par quartier'],
   ['Communes', 'Communes'],
 ];

@@ -44,6 +44,8 @@ const ZONES = [
 {"id":"pregny-chambesy","nom":"Pregny-Chambésy","groupe":"Communes","rues":57},
 {"id":"presinge","nom":"Presinge","groupe":"Communes","rues":17},
 {"id":"puplinge","nom":"Puplinge","groupe":"Communes","rues":23},
+{"id":"rive-droite-grands-axes","nom":"Rive droite grands axes","groupe":"Grands axes","precision":"Avec l'Île et les ponts du Rhône","rues":112},
+{"id":"rive-gauche-grands-axes","nom":"Rive gauche grands axes","groupe":"Grands axes","precision":"Avec les ponts de l'Arve","rues":143},
 {"id":"russin","nom":"Russin","groupe":"Communes","rues":26},
 {"id":"saint-jean-charmilles","nom":"Saint-Jean – Charmilles","groupe":"Genève","rues":84},
 {"id":"satigny","nom":"Satigny","groupe":"Communes","rues":74},

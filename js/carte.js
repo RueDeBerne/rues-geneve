@@ -167,6 +167,84 @@ class CarteMuette {
     ).extend(this.cadreRues.pad(0.03)));
   }
 
+  // Mode « Itinéraire » : tout le canton. Les rues sont dessinées d'un seul bloc, sinon la carte serait lente ;
+  // celles du trajet s'ajoutent par-dessus avec tracerVoie.
+  afficherReseau(reseau) {
+    this.cacherNom();
+    this.calques.clearLayers();
+    this.traits = new Map();
+    const c = this.couleur, traces = reseau.troncons.filter(t => t.voie >= 0).map(t => t.trace);
+    this.cadre = this.cadreRues = L.latLngBounds(traces.flat());
+    if (!this.carte.getPane('reseau')) this.carte.createPane('reseau').style.zIndex = 390; // sous les rues colorées
+    const options = { interactive: false, renderer: this.dessin ??= L.canvas({ pane: 'reseau' }), pane: 'reseau' };
+    const [bord, rue] = ['bord-rue', 'rue'].map(couleur => L.polyline(traces, { ...options, color: c(couleur) }).addTo(this.calques));
+    this.traits.set('reseau', { rue, bord, etat: 'neutre', enCours: false, fond: true });
+    this.carte.attributionControl.addAttribution(
+      `<a href="https://sitg.ge.ch">SITG</a>, réseau routier du ${reseau.date}, simplifié`);
+    this.fixerLimites();
+    this.ajusterEpaisseurs();
+  }
+
+  cleVoie(voie) { return `voie:${voie.id}`; }
+
+  tracerVoie(voie, etat) {
+    const nom = this.cleVoie(voie);
+    if (!this.traits.has(nom)) {
+      const entier = voie.troncons.map(t => t.trace), fixe = { interactive: false };
+      const [bord, rue] = [0, 1].map(() => L.polyline(entier, fixe).addTo(this.calques));
+      this.traits.set(nom, { rue, bord, etat, enCours: false, dansZone: entier, entier });
+    }
+    this.colorer({ nom }, etat);
+  }
+
+  // La carte ne bouge que si la rue est entièrement hors de l'écran, et le zoom ne change jamais :
+  // l'autoroute, par exemple, traverse tout le canton.
+  suivreVoie(voie) {
+    const vue = this.carte.getBounds();
+    if (!voie.troncons.some(t => vue.intersects(L.latLngBounds(t.trace)))) this.centrer({ nom: this.cleVoie(voie) });
+  }
+
+  retirerVoie(voie) {
+    const trait = this.traits.get(this.cleVoie(voie));
+    trait?.rue.remove();
+    trait?.bord.remove();
+    this.traits.delete(this.cleVoie(voie));
+  }
+
+  // Repère avec un texte, à l'endroit donné.
+  poserRepere(position, texte, genre) {
+    const contenu = Object.assign(document.createElement('span'), { textContent: texte });
+    return L.marker(position, { interactive: false, keyboard: false, icon: L.divIcon({ className: `repere ${genre}`, html: contenu, iconSize: null }) }).addTo(this.calques);
+  }
+
+  // Petite fenêtre « Oui / Non » à l'endroit touché. « fermee » est appelée dans tous les cas, avant « oui ».
+  poserQuestion(position, question, precision, { oui, fermee }) {
+    this.fermerQuestion();
+    const creerElement = (balise, proprietes) => Object.assign(document.createElement(balise), proprietes);
+    const boutons = creerElement('div', { className: 'oui-non' });
+    boutons.append(
+      creerElement('button', { type: 'button', textContent: 'Oui', onclick: () => { this.fermerQuestion(); oui(); } }),
+      creerElement('button', { type: 'button', textContent: 'Non', className: 'discret', onclick: () => this.fermerQuestion() }),
+    );
+    const boite = creerElement('div', {});
+    boite.append(creerElement('strong', { textContent: question }));
+    if (precision) boite.append(creerElement('small', { textContent: precision }));
+    boite.append(boutons);
+    // Pas de glissement animé de la carte au-delà du nécessaire : seulement ce qu'il faut pour voir la fenêtre.
+    this.question = L.popup({ closeButton: false, closeOnClick: false, autoClose: false, className: 'question', minWidth: 130, maxWidth: 230 })
+      .setLatLng(position).setContent(boite)
+      .on('remove', () => { this.question = null; fermee(); });
+    this.question.openOn(this.carte);
+  }
+
+  fermerQuestion() { this.question?.remove(); }
+
+  // Montre des positions en entier, sans zoomer trop près.
+  cadrerSur(positions) {
+    this.carte.invalidateSize({ animate: false });
+    this.carte.fitBounds(L.latLngBounds(positions), { paddingTopLeft: [60, 50], paddingBottomRight: [100, 40], maxZoom: 5.5, animate: false });
+  }
+
   afficher(zone) {
     this.cacherNom();
     this.calques.clearLayers();
@@ -268,12 +346,19 @@ class CarteMuette {
   }
 
   // Étiquette avec le nom d'une rue, à l'endroit donné ou au milieu de la rue.
-  montrerNom({ nom }, position) {
+  montrerNom({ nom }, position, texte = nom) {
     this.cacherNom();
+    let sens = 'top';
+    if (position) {
+      // Près d'un bord de la carte, l'étiquette se place de l'autre côté pour rester lisible.
+      const { x, y } = this.carte.latLngToContainerPoint(position);
+      sens = x < 130 ? 'right' : x > this.carte.getSize().x - 130 ? 'left' : y < 90 ? 'bottom' : 'top';
+    }
+    const decalage = { top: [0, -8], bottom: [0, 8], left: [-8, 0], right: [8, 0] }[sens];
     const trace = this.traits.get(nom).dansZone.reduce((a, b) => (b.length > a.length ? b : a));
-    this.etiquette = L.tooltip({ direction: 'top', permanent: true, className: 'nom-rue', offset: [0, -8] })
+    this.etiquette = L.tooltip({ direction: sens, permanent: true, className: 'nom-rue', offset: decalage })
       .setLatLng(position ?? L.latLngBounds(trace.slice(Math.ceil(trace.length / 2) - 1, Math.floor(trace.length / 2) + 1)).getCenter())
-      .setContent(Object.assign(document.createElement('span'), { textContent: nom }))
+      .setContent(Object.assign(document.createElement('span'), { textContent: texte }))
       .addTo(this.carte);
   }
 
@@ -309,7 +394,14 @@ class CarteMuette {
     this.traits.forEach(trait => this.ajusterEpaisseur(trait));
   }
 
-  ajusterEpaisseur({ rue, bord, etat, enCours }) {
+  ajusterEpaisseur({ rue, bord, etat, enCours, fond }) {
+    if (fond) {
+      // Canton entier : des traits plus fins de loin, sinon ils cacheraient le plan.
+      const largeur = Math.max(0.7, Math.min(16, 8 * COORDONNEES_SUISSES.scale(this.carte.getZoom())));
+      rue.setStyle({ weight: largeur });
+      bord.setStyle({ weight: largeur + Math.min(1.5, largeur) });
+      return;
+    }
     const normale = Math.max(2, Math.min(16, 8 * COORDONNEES_SUISSES.scale(this.carte.getZoom())));
     const largeur = enCours ? Math.max(6, normale + 2) : etat === 'neutre' ? normale : Math.max(3.5, normale);
     rue.setStyle({ weight: largeur });

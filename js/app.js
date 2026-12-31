@@ -49,6 +49,7 @@ const MODES = {
   montremoyen: { titre: 'Contre la montre, moyen', niveau: 'Moyen', classe: PartieMontreMoyen, bilan: { trouvee: 'Trouvées' } },
   montredifficile: { titre: 'Contre la montre, difficile', niveau: 'Difficile', classe: PartieMontreDifficile, bilan: { trouvee: 'Trouvées' } },
 };
+const REGLE_NOM = 'Pour revoir le nom d’une rue déjà jouée (verte, orange ou rouge), cliquez dessus.';
 const NIVEAUX = Object.keys(MODES).filter(m => MODES[m].niveau);
 const contreLaMontre = m => NIVEAUX.includes(m);
 // Modes au temps : début du nom écrit d'avance, passage automatique, pas de points, carte cachée en pause.
@@ -236,12 +237,14 @@ function ouvrirEcran(titre, lignes, boutons, { empiles = false } = {}) {
 
 function montrerAccueil() {
   quitterPartie();
+  Itineraire.quitter();
   ouvrirEcran(zone.nom, [`${zone.rues.length} rues. Choisissez un mode de jeu.`], [
     ...Object.keys(MODES).filter(m => !contreLaMontre(m)).map(m => {
       const enCours = partieEnregistree(m);
       return [MODES[m].titre, () => montrerMode(m), enCours ? `Partie en cours : ${pluriel(enCours.restantes, 'rue')} à jouer` : ''];
     }),
     ['Contre la montre', montrerNiveaux, NIVEAUX.some(partieEnregistree) ? 'Partie en cours' : ''],
+    ['Itinéraire', () => Itineraire.choisirCaserne(), 'De la caserne à une adresse du canton'],
     ['Classement', () => montrerClassement(zone.id, mode ?? 'deviner', montrerAccueil)],
     ['Changer de zone', () => choisirZone()],
   ], { empiles: true });
@@ -253,6 +256,7 @@ function montrerNiveaux() {
     'Le début du nom est déjà écrit. Écrivez la suite : dès que le nom est juste, la rue suivante arrive, sans appuyer sur Entrée. Une erreur ne coûte rien.',
     '« Passer » donne la réponse et passe à la suite : −5 secondes. Il n’y a pas d’indice.',
     'Pour une rue rebaptisée, l’ancien nom est aussi accepté.',
+    REGLE_NOM,
     'Le compte à rebours démarre dès que vous choisissez un niveau.',
   ], [
     ...NIVEAUX.map(m => {
@@ -270,7 +274,7 @@ function montrerMode(m) {
   const autreMode = ['Autre mode', montrerAccueil];
   if (!enCours && contreLaMontre(mode)) { nouvellePartie(); return; } // les règles sont sur l'écran des niveaux
   if (!enCours) {
-    ouvrirEcran(MODES[mode].titre, MODES[mode].regles, [['Commencer', nouvellePartie], autreMode]);
+    ouvrirEcran(MODES[mode].titre, [...MODES[mode].regles, REGLE_NOM], [['Commencer', nouvellePartie], autreMode]);
     return;
   }
   ouvrirEcran('Reprendre la partie ?', [
@@ -490,6 +494,7 @@ function placerCurseur() {
 }
 
 function montrerRueEnCours() {
+  carte.cacherNom();
   $('reveler').disabled = false;
   if (mode === 'deviner') {
     colorerRueEnCours();
@@ -571,6 +576,7 @@ function rueTrouvee({ rue, etat, points, ancienNom }) {
 function terminer() {
   arreterChrono();
   revelee = null;
+  carte.cacherNom();
   Sauvegarde.effacer(zone.id, mode);
   let place = null;
   if (!partie.abandonnee) {
@@ -621,6 +627,23 @@ function valider(evenement) {
   }
   $('saisie').value = '';
   rueTrouvee(resultat);
+}
+
+// Tous les modes : toucher une rue déjà colorée affiche son nom à cet endroit, sans rien changer à la partie.
+function revoirNom({ position, metresParPixel, auDoigt }) {
+  const { tolerance, marge } = PRECISION[auDoigt ? 'doigt' : 'souris'];
+  const precision = {
+    tolerance: tolerance * metresParPixel,
+    marge: marge * metresParPixel,
+    dejaJouees: new Set(partie.ordre.slice(0, partie.resultats.length).map(r => r.nom)),
+  };
+  // « Localiser la rue » : près d'un carrefour, ce clic peut être une réponse. Elle passe avant le nom.
+  const repond = mode === 'pointer' && !revelee && trouverRueVisee(zone.rues, partie.rue, position, precision).type === 'rue';
+  const rue = repond ? null : rueDejaJouee(zone.rues, position, precision);
+  if (!rue) { carte.cacherNom(); return; }
+  carte.montrerNom(rue, position, nomEtActuel(avecAnciensNoms(mode) ? nomPropose(rue) : rue.nom, rue));
+  // À la souris, on peut continuer à écrire tout de suite. Au doigt, on ne rouvre pas le clavier.
+  if (!auDoigt) placerCurseur();
 }
 
 // --- Mode « Localiser la rue » ---
@@ -754,8 +777,15 @@ function demarrer() {
   $('voir-classement').addEventListener('click', () => montrerClassement(zone.id, mode, () => $('ecran').close()));
   $('recommencer').addEventListener('click', () => { arreterChrono(); enregistrer(); demanderRecommencer(reprendre); });
   $('ecran').addEventListener('cancel', e => e.preventDefault()); // la touche Échap ne ferme pas la fenêtre
-  carte.surClic(clic => (bilan ? toucherBilan(clic) : pointer(clic)));
+  carte.surClic(clic => {
+    if (Itineraire.partie) { Itineraire.toucher(clic); return; }
+    if (bilan) { toucherBilan(clic); return; }
+    if (partie) revoirNom(clic); // avant la réponse : une rue trouvée par ce clic ne compte pas encore
+    pointer(clic);
+  });
+  Itineraire.demarrer();
   carte.surChangementDeTaille(() => {
+    if (Itineraire.partie) return;
     const rue = revelee ?? choisie ?? (bilan || mode === 'pointer' ? null : partie?.rue);
     if (!rue) return;
     if (bilan || mode === 'pointer') carte.rendreVisible(rue); else carte.centrer(rue, { siHorsEcran: true });
@@ -772,7 +802,7 @@ function demarrer() {
   const resserrer = () => {
     const hauteur = vue?.height ?? innerHeight;
     // Sur un grand téléphone, il reste plus de 480 pixels au-dessus du clavier.
-    const clavier = document.activeElement === $('saisie') && matchMedia('(pointer: coarse)').matches;
+    const clavier = ['saisie', 'trajet-saisie'].includes(document.activeElement?.id) && matchMedia('(pointer: coarse)').matches;
     document.body.classList.toggle('serre', hauteur < (clavier ? 620 : 480));
   };
   resserrer();

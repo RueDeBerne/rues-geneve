@@ -18,3 +18,15 @@ function lireZone(id) {
     document.head.append(script);
   });
 }
+
+// Le réseau du mode « Itinéraire », gardé en mémoire une fois chargé.
+let reseau = null;
+
+function chargerReseau(donnees) {
+  reseau = new Reseau(donnees);
+}
+
+async function lireReseau() {
+  if (!reseau) await lireZone('itineraires');
+  return reseau;
+}

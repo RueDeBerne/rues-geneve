@@ -37,3 +37,10 @@ function trouverRueVisee(rues, cherchee, point, { tolerance, marge, dejaJouees }
   if (dCherchee <= tolerance && dCherchee <= distance + marge) return { type: 'rue', rue: cherchee };
   return dejaJouees.has(proche.nom) ? { type: 'deja' } : { type: 'rue', rue: proche };
 }
+
+// Rue déjà jouée (colorée) touchée par le joueur, pour revoir son nom ; null s'il n'y en a pas.
+// Une rue pas encore jouée nettement plus proche du clic l'emporte : on ne montre alors aucun nom.
+function rueDejaJouee(rues, point, { tolerance, marge, dejaJouees }) {
+  const { proche, distance } = rueLaPlusProche(rues.filter(r => dejaJouees.has(r.nom)), point);
+  return distance <= tolerance && distance <= rueLaPlusProche(rues, point).distance + marge ? proche : null;
+}

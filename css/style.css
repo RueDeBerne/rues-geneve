@@ -253,3 +253,54 @@ tr.nouvelle td { background: #e2f3e6; font-weight: 650; }
   .serre :is(#valider, #demander-indice) { left: .5rem; }
   .serre #reveler { right: .5rem; }
 }
+
+/* Mode « Itinéraire ». */
+#trajet {
+  padding: .6rem max(1rem, env(safe-area-inset-right)) .6rem max(1rem, env(safe-area-inset-left));
+  border-block: 1px solid #d9dee2;
+  background: #f7f9fa;
+}
+#trajet p { margin: 0; line-height: 1.4; }
+#trajet-titre strong { font-size: 1.15rem; }
+#trajet .ligne { max-width: 52rem; margin-top: .4rem; }
+#trajet-champ { flex: 1; min-width: 0; }
+#trajet-saisie {
+  width: 100%; min-height: 44px; padding: 0 .75rem; font: inherit; font-size: 1.05rem; color: inherit;
+  background: #fff; border: 1px solid #8b979f; border-radius: 6px;
+}
+#parcours { max-height: 2.8em; overflow-y: auto; }
+#parcours span { font-weight: 600; }
+#trajet-message { min-height: 1.4em; padding-top: .35rem; font-weight: 600; }
+#trajet .trouvee { color: #1b7436; }
+#trajet .tardive { color: #9a5600; }
+#trajet :is(.faux, .manquee) { color: #b3192a; }
+.repere span {
+  position: absolute; left: 0; bottom: 7px; transform: translateX(-50%); padding: .1rem .5rem; font-size: .85rem; font-weight: 700; line-height: 1.4;
+  white-space: nowrap; color: #fff; background: var(--encre); border-radius: 5px; box-shadow: 0 1px 4px rgb(20 30 40 / .5);
+}
+.repere::after { content: ""; position: absolute; left: -6px; bottom: -6px; width: 12px; height: 12px; background: var(--encre); border: 2px solid #fff; border-radius: 50%; }
+.repere.depart span, .repere.depart::after { background: #b3192a; }
+
+@media (max-width: 520px) {
+  header:has(#quitter:not([hidden])) { flex-wrap: nowrap; }
+  header:has(#quitter:not([hidden])) h1 { flex-basis: auto; }
+  #trajet { padding-inline: .75rem; }
+  #trajet-champ { flex-basis: 100%; }
+  #trajet .ligne button { padding: 0 .5rem; }
+  #parcours { max-height: 1.4em; }
+}
+.serre #trajet { padding-block: .25rem; }
+.serre #trajet-titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.serre #trajet-titre strong { font-size: 1rem; }
+.serre #parcours { max-height: none; overflow: auto hidden; white-space: nowrap; scrollbar-width: none; }
+.serre #trajet .ligne { margin-top: .2rem; }
+.serre #trajet-saisie { min-height: 40px; }
+.serre #trajet-message { position: absolute; left: .5rem; z-index: 1100; max-width: calc(100% - 5rem); min-height: 0; margin: .5rem 0 0; padding: .15rem .6rem; background: #fff; border-radius: 6px; box-shadow: 0 1px 5px rgb(20 30 40 / .4); pointer-events: none; }
+dialog .avertissement { padding: .6rem .8rem; background: #fdf3dc; border-left: 4px solid var(--tardive); border-radius: 4px; }
+
+/* Itinéraire : « Révéler ? Oui / Non », sur la carte. */
+.question .leaflet-popup-content { margin: .6rem .7rem; font-size: 1rem; line-height: 1.35; }
+.question :is(strong, small) { display: block; text-align: center; }
+.oui-non { display: flex; gap: .5rem; margin-top: .5rem; }
+.oui-non button { flex: 1; min-height: 40px; padding: 0 .8rem; }
+.serre #trajet-message:empty { display: none; }
